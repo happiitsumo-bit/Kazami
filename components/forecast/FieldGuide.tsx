@@ -3,10 +3,14 @@
 // 「海での見方」タブ：現地で風の振れを読む方法と、仮説の立て方
 import { useMemo, useState } from "react";
 import { CLOUDS, FEEL, MEASURE, METHOD, TIME_OF_DAY, WATER, buildHypotheses, type Clue, type Hypothesis } from "@/lib/field";
+import { conditionText, matchingNotes } from "@/lib/club-notes";
+import { buildMenu } from "@/lib/menu";
 import type { Day } from "@/lib/wind";
 
 export default function FieldGuide({ day, dayText }: { day: Day; dayText: string }) {
   const { list, focus } = useMemo(() => buildHypotheses(day), [day]);
+  const menu = useMemo(() => buildMenu(day), [day]);
+  const notes = useMemo(() => matchingNotes(day), [day]);
 
   return (
     <section className="view">
@@ -23,6 +27,64 @@ export default function FieldGuide({ day, dayText }: { day: Day; dayText: string
             <HypothesisCard key={`${day.key}-${h.key}`} h={h} />
           ))}
         </div>
+      </div>
+
+      <div className="panel">
+        <div className="ph">
+          <h2>{dayText}の練習メニュー案</h2>
+          <p>一般的な例です。部のコーチのメニューを優先してください</p>
+        </div>
+        <p className="verdict2">{menu.theme}</p>
+        <p className="note" style={{ marginBottom: 12 }}>{menu.summary}</p>
+        {menu.cautions.map((c) => (
+          <p key={c} className="menucaution">⚠ {c}</p>
+        ))}
+        <ol className="menu">
+          {menu.blocks.map((b) => (
+            <li key={b.time + b.title} className={`mb ${b.tag}`}>
+              <span className="mt num">{b.time}</span>
+              <div>
+                <b>{b.title}</b>
+                <p>{b.detail}</p>
+                <p className="mwhy">
+                  <span>ねらい</span>
+                  {b.why}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <p className="note" style={{ marginTop: 12 }}>
+          <b>今日、確かめること：</b>
+          {menu.focus}
+        </p>
+      </div>
+
+      <div className="panel">
+        <div className="ph">
+          <h2>部の知見（今日の条件に合うもの）</h2>
+          <p>{conditionText(day)} の日</p>
+        </div>
+        {notes.length === 0 ? (
+          <p className="note">
+            この条件に合う、部の上級者の知見は、まだ登録されていません。<code>lib/club-notes.ts</code> に足すと、条件（風向・風速・月・雨・振れ）が合う日に、ここへ表示されます。
+          </p>
+        ) : (
+          <div className="clubnotes">
+            {notes.map((n) => (
+              <article key={n.id} className="clubnote">
+                <h3>{n.title}</h3>
+                {n.body.split("\n").map((l) => (
+                  <p key={l}>{l}</p>
+                ))}
+                <footer>
+                  {n.author && <span>{n.author}</span>}
+                  <span className="tag mid">{n.visibility}</span>
+                </footer>
+              </article>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="panel">

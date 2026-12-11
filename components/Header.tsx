@@ -2,11 +2,12 @@
 import type { Observation } from "@/lib/forecast";
 import { jpDir } from "@/lib/wind";
 
-export type TabKey = "today" | "why" | "field" | "analog" | "obs" | "tactics";
+export type TabKey = "today" | "why" | "field" | "live" | "analog" | "obs" | "tactics";
 const TABS: { key: TabKey; label: string; stage: string }[] = [
   { key: "today", label: "風の予報", stage: "MVP" },
   { key: "why", label: "天気図と理由", stage: "MVP" },
   { key: "field", label: "海での見方", stage: "MVP" },
+  { key: "live", label: "雨雲・警報", stage: "MVP" },
   { key: "analog", label: "似た日から読む", stage: "MVP" },
   { key: "obs", label: "実測と答え合わせ", stage: "STEP 2" },
   { key: "tactics", label: "レース振り返り", stage: "STEP 3" },

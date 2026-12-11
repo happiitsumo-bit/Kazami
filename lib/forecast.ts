@@ -27,6 +27,15 @@ type Row = {
   temperature: number | null;
   precip: number | null;
   humidity: number | null;
+  cloud_low: number | null;
+  cloud_mid: number | null;
+  cloud_high: number | null;
+  radiation: number | null;
+  w925_spd: number | null;
+  w925_dir: number | null;
+  w850_spd: number | null;
+  w850_dir: number | null;
+  t850: number | null;
   fetched_at: string;
 };
 type ObsRow = { obs_time: string; wind_dir: number | null; wind_speed: number | null };
@@ -39,6 +48,13 @@ export type Extra = {
   cloud: number[]; // %
   precip: number[]; // mm/h
   humidity: number[]; // %
+  cloudLow: number[]; // 低い雲 %
+  cloudMid: number[]; // 中くらいの雲 %
+  cloudHigh: number[]; // 高い雲 %
+  radiation: number[]; // 日射量 W/m2
+  w925: { spd: number[]; dir: number[] }; // 約760m の風
+  w850: { spd: number[]; dir: number[] }; // 約1500m の風
+  t850: number[]; // 約1500m の気温 ℃
   reg?: { n: number[]; s: number[]; e: number[]; w: number[] }; // 約200km 北・南・東・西の気圧
 };
 export type DayForecast = Record<(typeof MODELS)[number], ModelSeries> & { wx: number[]; ext: Extra };
@@ -78,7 +94,7 @@ export async function loadForecast(now = Date.now()): Promise<Forecast> {
   const from = new Date(start).toISOString();
   const to = new Date(start + FORECAST_DAYS * 86400e3).toISOString();
   const rows = await rest<Row>(
-    `forecast_latest?select=point_id,valid_time,wind_dir,wind_speed,wind_gust,pressure_msl,weather_code,cloud_cover,temperature,precip,humidity,fetched_at` +
+    `forecast_latest?select=point_id,valid_time,wind_dir,wind_speed,wind_gust,pressure_msl,weather_code,cloud_cover,temperature,precip,humidity,cloud_low,cloud_mid,cloud_high,radiation,w925_spd,w925_dir,w850_spd,w850_dir,t850,fetched_at` +
       `&valid_time=gte.${from}&valid_time=lt.${to}&order=valid_time,point_id`,
   );
 
@@ -105,7 +121,11 @@ export async function loadForecast(now = Date.now()): Promise<Forecast> {
     // 予報の範囲の外（MSM は約3日半先まで）は値が空。0 として扱わず読み飛ばし、そろっていない日は使わない
     if (r.wind_dir == null || r.wind_speed == null) continue;
     const empty = (): ModelSeries => ({ dir: [], spd: [], gust: [] });
-    const ext: Extra = { pressure: blank(), temp: blank(), cloud: blank(), precip: blank(), humidity: blank() };
+    const ext: Extra = {
+      pressure: blank(), temp: blank(), cloud: blank(), precip: blank(), humidity: blank(),
+      cloudLow: blank(), cloudMid: blank(), cloudHigh: blank(), radiation: blank(),
+      w925: { spd: blank(), dir: blank() }, w850: { spd: blank(), dir: blank() }, t850: blank(),
+    };
     const d = (days[day] ??= { msm: empty(), msm_e: empty(), ecmwf: empty(), icon: empty(), wx: [], ext });
     d[model].dir[i] = r.wind_dir;
     d[model].spd[i] = r.wind_speed;
@@ -118,6 +138,14 @@ export async function loadForecast(now = Date.now()): Promise<Forecast> {
   const mean = (vals: (number | null)[]) => {
     const v = vals.filter((x): x is number => x != null);
     return v.length ? v.reduce((p, q) => p + q, 0) / v.length : NaN;
+  };
+  // 風向の平均は、350°と10°が180°にならないようベクトルで
+  const circ = (vals: (number | null)[]) => {
+    const v = vals.filter((x): x is number => x != null);
+    if (!v.length) return NaN;
+    const x = v.reduce((p, q) => p + Math.cos((q * Math.PI) / 180), 0);
+    const y = v.reduce((p, q) => p + Math.sin((q * Math.PI) / 180), 0);
+    return (((Math.atan2(y, x) * 180) / Math.PI) % 360 + 360) % 360;
   };
   for (const [day, d] of Object.entries(days)) {
     // 6〜18時がすべてそろっている日だけ使う
@@ -133,6 +161,13 @@ export async function loadForecast(now = Date.now()): Promise<Forecast> {
       cloud: a.msm.map((rs) => mean(rs.map((r) => r.cloud_cover))),
       precip: a.msm.map((rs) => mean(rs.map((r) => r.precip))),
       humidity: a.msm.map((rs) => mean(rs.map((r) => r.humidity))),
+      cloudLow: a.msm.map((rs) => mean(rs.map((r) => r.cloud_low))),
+      cloudMid: a.msm.map((rs) => mean(rs.map((r) => r.cloud_mid))),
+      cloudHigh: a.msm.map((rs) => mean(rs.map((r) => r.cloud_high))),
+      radiation: a.msm.map((rs) => mean(rs.map((r) => r.radiation))),
+      w925: { spd: a.msm.map((rs) => mean(rs.map((r) => r.w925_spd))), dir: a.msm.map((rs) => circ(rs.map((r) => r.w925_dir))) },
+      w850: { spd: a.msm.map((rs) => mean(rs.map((r) => r.w850_spd))), dir: a.msm.map((rs) => circ(rs.map((r) => r.w850_dir))) },
+      t850: a.msm.map((rs) => mean(rs.map((r) => r.t850))),
     };
     if (Object.values(a.reg).every((arr) => arr.every((v) => !Number.isNaN(v)))) d.ext.reg = a.reg;
   }

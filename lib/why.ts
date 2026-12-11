@@ -194,6 +194,64 @@ export function buildWhy(day: Day): { items: WhyItem[]; story: string[] } {
     items.push({ key: "sea", icon: "日射", title: "日射と海風", status, text, tone, term: "sea-breeze" });
   }
 
+  // 5b) 雲の高さ別・日射
+  const cl = avg(hoursOf(E.cloudLow, P));
+  const cm = avg(hoursOf(E.cloudMid, P));
+  const ch = avg(hoursOf(E.cloudHigh, P));
+  const rad = Math.max(...finite(hoursOf(E.radiation, P)), 0);
+  if ([cl, cm, ch].every(Number.isFinite)) {
+    const parts = `低い雲${Math.round(cl)}%・中くらいの雲${Math.round(cm)}%・高い雲${Math.round(ch)}%`;
+    const falling = Number.isFinite(dp5) && dp5 <= -1.5;
+    let status: string;
+    let text: string;
+    let tone: Tone = "info";
+    if (ch >= 60 && falling) {
+      status = "高い雲が広がり、気圧も下がっている";
+      text = `${parts}。高い雲（筋のような薄い雲）が多く、気圧も下がっているので、低気圧や前線が近づく合図です。今は晴れでも、あとで風向が南寄りに変わり、天気は下り坂になる方向です。`;
+      tone = "warn";
+    } else if (cl >= 60) {
+      status = "低い雲が多い（日射が遮られ、雲の下は風が乱れる）";
+      text = `${parts}。低い雲が多いと、日射が弱まって海風は育ちにくく、雲の下ではブローが降りてきたり、雲の影に入ると風が落ちたりします。`;
+    } else if (cl + cm + ch < 60) {
+      status = "雲が少なく、日射が強い";
+      text = `${parts}。日射量は最大で約${Math.round(rad)} W/m²（夏の晴れた日の昼で約1000）。日が差す間は、陸が温まって海風が育ちやすくなります。`;
+      tone = "good";
+    } else {
+      status = "雲は中くらい（切れ間がある）";
+      text = `${parts}。雲が切れて日が差すと、数分〜十数分後に風が強まったり、向きが変わったりすることがあります。雲の切れ目と風の変化を見比べてみてください。`;
+    }
+    items.push({ key: "cloud", icon: "雲", title: "雲の高さ", status, text, tone, term: "cloud-types" });
+  }
+
+  // 5c) 上空の風と海面の風の向きの差（約760m）
+  const dir925 = circMean(finite(hoursOf(E.w925.dir, P)));
+  const spd925 = avg(hoursOf(E.w925.spd, P));
+  if (finite(hoursOf(E.w925.dir, P)).length >= 4 && Number.isFinite(spd925)) {
+    const diff = angDiff(dir925, S.mean);
+    let status: string;
+    let text: string;
+    let tone: Tone = "info";
+    // 海面の摩擦で、上空の風は海面より10〜30°ほど時計回りにずれるのがふつう。それより大きく／逆向きにずれるときに意味がある
+    if (diff > 40) {
+      status = "上空の風が、海面より大きく時計回りにずれている";
+      text = `約760m上空の風は${Math.round(dir925)}°（${jpDir(dir925)}）、海面は${Math.round(S.mean)}°（${jpDir(S.mean)}）で、上空の方が${Math.round(diff)}°時計回りです。暖かい空気が入ってくる向きで、前線や低気圧が近づき、天気が下り坂になる目安です。`;
+      tone = "warn";
+    } else if (diff < -5) {
+      status = "上空の風が、海面より反時計回りにずれている";
+      text = `約760m上空の風は${Math.round(dir925)}°（${jpDir(dir925)}）、海面は${Math.round(S.mean)}°（${jpDir(S.mean)}）で、上空の方が${Math.round(Math.abs(diff))}°反時計回りです。冷たい空気が入ってくる向きで、前線が通った後に多く、空気が不安定になってブローや振れが大きくなりやすい目安です。`;
+      tone = "warn";
+    } else {
+      status = "上空と海面の風向がそろっている";
+      text = `約760m上空の風は${Math.round(dir925)}°、海面は${Math.round(S.mean)}°で、向きの差は${Math.round(diff)}°です（ふつうは10〜30°ほど上空が時計回り）。大きな流れが安定していて、風向も安定しやすい状態です。`;
+      tone = "good";
+    }
+    if (spd925 >= 12) {
+      text += ` 上空の風が約${spd925.toFixed(0)} m/sと強いので、強い風が海面に降りてくるとブローになります。`;
+      tone = "warn";
+    }
+    items.push({ key: "upper", icon: "上空", title: "上空の風", status, text, tone, term: "upper-wind" });
+  }
+
   // 6) 雲・雨
   const rainSum = finite(hoursOf(E.precip, P)).reduce((a, b) => a + b, 0);
   const rainH = P.find((h) => isRain(day.raw.wx[idx(h)]));

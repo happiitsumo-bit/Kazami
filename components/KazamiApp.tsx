@@ -10,6 +10,7 @@ import Header, { type TabKey } from "./Header";
 import ForecastView from "./forecast/ForecastView";
 import WeatherWhy from "./forecast/WeatherWhy";
 import FieldGuide from "./forecast/FieldGuide";
+import RealtimePanel from "./forecast/RealtimePanel";
 import AnalogView from "./samples/AnalogView";
 import ObsView from "./samples/ObsView";
 import TacticsView from "./samples/TacticsView";
@@ -47,6 +48,7 @@ export default function KazamiApp({ fc, obs, charts, verification }: { fc: Forec
         {tab === "today" && <ForecastView fc={fc} dayKey={current.key} dayText={current.label} shortDate={current.date} />}
         {tab === "why" && <WeatherWhy day={makeDay(fc, current.key)} dayText={current.label} charts={charts} />}
         {tab === "field" && <FieldGuide day={makeDay(fc, current.key)} dayText={current.label} />}
+        {tab === "live" && <RealtimePanel />}
         {tab === "analog" && <AnalogView />}
         {tab === "obs" && <ObsView verification={verification} />}
         {tab === "tactics" && <TacticsView />}

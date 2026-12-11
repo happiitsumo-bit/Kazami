@@ -178,9 +178,11 @@ export default function WeatherWhy({ day, dayText, charts }: { day: Day; dayText
                   <th>風向</th>
                   <th>気圧 hPa</th>
                   <th>気温 ℃</th>
-                  <th>雲量 %</th>
+                  <th>雲 低/中/高 %</th>
+                  <th>日射 W/m²</th>
                   <th>降水 mm</th>
                   <th>湿度 %</th>
+                  <th>上空の風（約760m）</th>
                 </tr>
               </thead>
               <tbody>
@@ -195,9 +197,15 @@ export default function WeatherWhy({ day, dayText, charts }: { day: Day; dayText
                       </td>
                       <td className="num">{fmt(E.pressure[i])}</td>
                       <td className="num">{fmt(E.temp[i])}</td>
-                      <td className="num">{fmt(E.cloud[i], 0)}</td>
+                      <td className="num">
+                        {fmt(E.cloudLow[i], 0)}/{fmt(E.cloudMid[i], 0)}/{fmt(E.cloudHigh[i], 0)}
+                      </td>
+                      <td className="num">{fmt(E.radiation[i], 0)}</td>
                       <td className="num">{fmt(E.precip[i])}</td>
                       <td className="num">{fmt(E.humidity[i], 0)}</td>
+                      <td className="num">
+                        {Number.isFinite(E.w925.dir[i]) ? `${Math.round(E.w925.dir[i])}° ${fmt(E.w925.spd[i])} m/s` : "–"}
+                      </td>
                     </tr>
                   );
                 })}
