@@ -155,6 +155,11 @@ export const speedRange = (s: Summary) =>
     ? `${s.smin.toFixed(1)}–${s.smax.toFixed(1)} m/s`
     : `${Math.round(s.smin)}–${Math.round(s.smax)} m/s`;
 
+/** 見出しの文章（画面とウィジェットで共通） */
+export const headlineText = (s: Summary) =>
+  `${jpDir(s.mean)}の風 ${speedRange(s)}。` +
+  (s.big && s.startH != null ? `${s.startH}時ごろから${s.side}へ約${Math.round(Math.abs(s.peak) / 5) * 5}°振れる予報` : "時間による大きな振れはない予報");
+
 export const AGREE_TEXT = { good: "3モデルがほぼ一致", warn: "モデルで少し差がある", bad: "モデルで予報が分かれる" };
 
 export function leadText(s: Summary) {

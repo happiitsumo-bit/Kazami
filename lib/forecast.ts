@@ -102,11 +102,13 @@ export async function loadForecast(now = Date.now()): Promise<Forecast> {
     }
     const model = POINT_TO_MODEL[r.point_id] as (typeof MODELS)[number] | undefined;
     if (!model) continue;
+    // 予報の範囲の外（MSM は約3日半先まで）は値が空。0 として扱わず読み飛ばし、そろっていない日は使わない
+    if (r.wind_dir == null || r.wind_speed == null) continue;
     const empty = (): ModelSeries => ({ dir: [], spd: [], gust: [] });
     const ext: Extra = { pressure: blank(), temp: blank(), cloud: blank(), precip: blank(), humidity: blank() };
     const d = (days[day] ??= { msm: empty(), msm_e: empty(), ecmwf: empty(), icon: empty(), wx: [], ext });
-    d[model].dir[i] = r.wind_dir ?? 0;
-    d[model].spd[i] = r.wind_speed ?? 0;
+    d[model].dir[i] = r.wind_dir;
+    d[model].spd[i] = r.wind_speed;
     d[model].gust[i] = r.wind_gust;
     if (model === "msm") d.wx[i] = r.weather_code ?? 0;
     if (model === "msm" || model === "msm_e") a.msm[i].push(r);
