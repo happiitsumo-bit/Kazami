@@ -3,11 +3,13 @@
 // 「実測と答え合わせ」タブ（第2段階のサンプル。かんたん記録は試せる）
 import { useState } from "react";
 import LineChart from "@/components/charts/LineChart";
-import { MODEL_ERRORS, OSCILLATION } from "@/lib/samples";
+import { OSCILLATION } from "@/lib/samples";
+import type { Verification } from "@/lib/verify";
+import VerificationPanel from "../forecast/VerificationPanel";
 
 const SOURCES = [
   { ico: "✈", title: "長崎空港の観測（自動）", text: "湾内にある空港の公開観測。毎時、風向・風速を自動で保存", tag: ["lo", "自動・稼働中"] },
-  { ico: "AM", title: "アメダス（自動）", text: "湾周辺の観測点を10分ごとに保存", tag: ["mid", "今後"] },
+  { ico: "AM", title: "アメダス（自動）", text: "大村（長崎空港）・長崎・西海の3地点を、10分ごとに自動で保存", tag: ["lo", "自動・稼働中"] },
   { ico: "✎", title: "部員のかんたん記録", text: "練習中にスマホで「振れた」をタップ。本部船のハンドコンパスの値も入力可", tag: ["mid", "手入力"] },
   { ico: "GPS", title: "スマホのGPSログ（第3段階）", text: "防水ケースに入れたスマホで航跡を記録 → アップロード", tag: ["mid", "今後"] },
 ];
@@ -18,7 +20,7 @@ const QUICK = [
   { cls: "r", label: "右振れ ▶", sub: "時計回り", text: "右に振れた" },
 ];
 
-export default function ObsView() {
+export default function ObsView({ verification }: { verification: Verification | null }) {
   const [log, setLog] = useState([
     { t: "10:42", text: "右に振れた · 本部船 340°" },
     { t: "10:35", text: "ブローが来た · 右海面" },
@@ -32,6 +34,7 @@ export default function ObsView() {
 
   return (
     <section className="view">
+      <VerificationPanel v={verification} />
       <div className="grid2">
         <div className="panel">
           <div className="ph">
@@ -75,34 +78,6 @@ export default function ObsView() {
         </div>
       </div>
 
-      <div className="grid2">
-        <div className="panel">
-          <div className="ph">
-            <h2>どのモデルがよく当たる？（サンプル）</h2>
-            <p>長崎空港の観測と比べた平均の外れ</p>
-          </div>
-          <div className="eyebrow" style={{ marginBottom: 8 }}>
-            風向
-          </div>
-          <Bars rows={MODEL_ERRORS.dir} max={15} unit="°" />
-          <div className="eyebrow" style={{ margin: "16px 0 8px" }}>
-            風速
-          </div>
-          <Bars rows={MODEL_ERRORS.spd} max={2} unit="m/s" />
-        </div>
-        <div className="panel">
-          <div className="ph">
-            <h2>予報のクセ（サンプル）</h2>
-          </div>
-          <p className="note">
-            大村湾では <b>MSM が風向を平均 8° 左寄り</b>に予報する傾向。明日の MSM の予報も、右に 8° ずらして読むのがおすすめ。
-          </p>
-          <p className="note" style={{ marginTop: 10 }}>
-            冬型の日は <b>ECMWF の風速がやや弱め</b>（−1.1 m/s）。
-          </p>
-        </div>
-      </div>
-
       <div className="panel">
         <div className="ph">
           <h2>風の振れの記録（サンプル）</h2>
@@ -131,24 +106,5 @@ export default function ObsView() {
         </LineChart>
       </div>
     </section>
-  );
-}
-
-function Bars({ rows, max, unit }: { rows: { name: string; value: number; color: string }[]; max: number; unit: string }) {
-  return (
-    <div className="bars">
-      {rows.map((r) => (
-        <div key={r.name} className="bar">
-          <span>{r.name}</span>
-          <div className="track">
-            <div className="fill" style={{ width: `${(r.value / max) * 100}%`, background: r.color }} />
-          </div>
-          <span className="num">
-            {r.value}
-            {unit}
-          </span>
-        </div>
-      ))}
-    </div>
   );
 }

@@ -49,6 +49,7 @@ const speed = css`margin-left: auto; font-size: 22px; font-weight: 600; font-var
 const head = css`font-size: 13px; font-weight: 700; line-height: 1.5;`;
 const warn = css`font-size: 12px; font-weight: 700; color: #c98a08; margin-top: 4px;`;
 const hours = css`display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px;`;
+const list = css`margin: 4px 0 0; padding-left: 16px; font-size: 12px; line-height: 1.5; opacity: 0.85;`;
 const hour = css`
   text-align: center; font-size: 11px; padding: 5px 4px; border-radius: 10px;
   background: rgba(127, 127, 127, 0.14); font-variant-numeric: tabular-nums;
@@ -57,7 +58,24 @@ const hour = css`
 
 export const render = ({ data, error }) => {
   if (!data) return <div className={card}><div className={small}>{error ? `読み込めません：${error}` : "読み込み中…"}</div></div>;
-  if (data.none) return <div className={card}><div className={small}>練習日（{data.schedule}）</div><div className={head}>{data.message}</div></div>;
+  if (data.none) {
+    const rv = data.review;
+    return (
+      <div className={card}>
+        <div className={small}>練習日（{data.schedule}）</div>
+        <div className={head}>{data.message}</div>
+        {rv && (
+          <div style={{ marginTop: 8, borderTop: "1px solid rgba(127,127,127,0.3)", paddingTop: 8 }}>
+            <div className={small}>{rv.dateLabel}の答え合わせ</div>
+            <div className={head}>{rv.verdict}</div>
+            <ul className={list}>{rv.causes.map((c) => <li key={c}>{c}</li>)}</ul>
+            <div className={small} style={{ marginTop: 6 }}>今後の見方</div>
+            <ul className={list}>{rv.outlook.map((c) => <li key={c}>{c}</li>)}</ul>
+          </div>
+        )}
+      </div>
+    );
+  }
   const w = data.wind;
   return (
     <div className={card}>

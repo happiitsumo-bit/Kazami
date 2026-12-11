@@ -2,6 +2,7 @@
 import type { Forecast } from "./forecast";
 import { dirAt, dayLabel, headlineText, jpDir, makeDay, norm, speedAt, summarize } from "./wind";
 import { buildWhy } from "./why";
+import type { Verification } from "./verify";
 
 const WD_NAMES: Record<string, number> = {
   sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6,
@@ -45,10 +46,32 @@ export type WidgetData =
       hours: { h: number; dirDeg: number; dirJp: string; speed: number }[];
       why: string[]; // 理由（短い文2つ）
     }
-  | { ok: true; none: true; fetched: string; schedule: string; message: string; next: { key: string; date: string; daysAhead: number } | null };
+  | {
+      ok: true;
+      none: true;
+      fetched: string;
+      schedule: string;
+      message: string;
+      next: { key: string; date: string; daysAhead: number } | null;
+      /** 練習日が予報の範囲（約3日）に入るまでの間に出す、前日の予報の答え合わせ */
+      review: Review | null;
+    };
+
+export type Review = { dateLabel: string; verdict: string; causes: string[]; outlook: string[]; basis: string };
+
+export function toReview(v: Verification | null | undefined): Review | null {
+  if (!v?.latest) return null;
+  return {
+    dateLabel: v.latest.dateLabel,
+    verdict: v.latest.verdict,
+    causes: v.latest.causes.slice(0, 2).map((c) => c.short),
+    outlook: v.outlook.slice(0, 2),
+    basis: "長崎空港のアメダスとの比較（練習エリアから約9km）",
+  };
+}
 
 /** now（ミリ秒）時点で、次に来る練習日の予測を作る。date を渡すとその日を使う */
-export function buildWidget(fc: Forecast, opts: { weekdays: number[]; now?: number; date?: string }): WidgetData {
+export function buildWidget(fc: Forecast, opts: { weekdays: number[]; now?: number; date?: string; verification?: Verification | null }): WidgetData {
   const now = opts.now ?? Date.now();
   const today = jstDate(now);
   const hour = new Date(now + JST).getUTCHours();
@@ -77,8 +100,9 @@ export function buildWidget(fc: Forecast, opts: { weekdays: number[]; now?: numb
       schedule,
       next,
       message: next
-        ? `次の練習日 ${next.date} の予報は、まだ出ていません（予報は約3日先まで）。`
+        ? `次の練習日 ${next.date} の予報は、まだ出ていません（予報は約3日先まで）。それまでは、前日の予報の答え合わせを表示します。`
         : `練習日（${schedule}）が見つかりません。`,
+      review: toReview(opts.verification),
     };
   }
 

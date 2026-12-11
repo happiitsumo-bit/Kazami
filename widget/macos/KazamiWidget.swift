@@ -25,6 +25,12 @@ struct DayInfo: Codable {
     let date: String
     let rel: String
 }
+struct ReviewInfo: Codable {
+    let dateLabel: String
+    let verdict: String
+    let causes: [String]
+    let outlook: [String]
+}
 struct WidgetPayload: Codable {
     let none: Bool
     let message: String?
@@ -35,6 +41,7 @@ struct WidgetPayload: Codable {
     let caution: String?
     let wind: WindInfo?
     let hours: [HourItem]?
+    let review: ReviewInfo?
 }
 
 struct KazamiEntry: TimelineEntry {
@@ -79,9 +86,18 @@ struct KazamiEntryView: View {
     var body: some View {
         if let p = entry.payload {
             if p.none {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("練習日の予報").font(.caption2).foregroundStyle(.secondary)
-                    Text(p.message ?? "予報がありません").font(.footnote)
+                VStack(alignment: .leading, spacing: 3) {
+                    if let r = p.review {
+                        Text("\(r.dateLabel)の答え合わせ").font(.caption2).foregroundStyle(.secondary)
+                        Text(r.verdict).font(.caption).bold().lineLimit(family == .systemSmall ? 4 : 2)
+                        if family != .systemSmall {
+                            ForEach(Array(r.causes.prefix(2)), id: \.self) { Text("・\($0)").font(.caption2).lineLimit(1) }
+                            if let o = r.outlook.first { Text("見方：\(o)").font(.caption2).foregroundStyle(.secondary).lineLimit(2) }
+                        }
+                    } else {
+                        Text("練習日の予報").font(.caption2).foregroundStyle(.secondary)
+                        Text(p.message ?? "予報がありません").font(.footnote)
+                    }
                 }
             } else if let day = p.day, let w = p.wind {
                 VStack(alignment: .leading, spacing: 4) {

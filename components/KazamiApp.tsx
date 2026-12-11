@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import type { Forecast, Observation } from "@/lib/forecast";
 import type { Chart } from "@/lib/weathermap";
+import type { Verification } from "@/lib/verify";
 import { dayLabel, makeDay } from "@/lib/wind";
 import Header, { type TabKey } from "./Header";
 import ForecastView from "./forecast/ForecastView";
@@ -15,7 +16,7 @@ import TacticsView from "./samples/TacticsView";
 
 const TAB_KEY = "kazami-tab";
 
-export default function KazamiApp({ fc, obs, charts }: { fc: Forecast; obs: Observation | null; charts: Chart[] }) {
+export default function KazamiApp({ fc, obs, charts, verification }: { fc: Forecast; obs: Observation | null; charts: Chart[]; verification: Verification | null }) {
   const keys = Object.keys(fc.days).sort();
   const [dayKey, setDayKey] = useState(() => keys.find((k) => k > fc.today) ?? keys[0]); // 最初は明日
   const [tab, setTab] = useState<TabKey>("today");
@@ -47,7 +48,7 @@ export default function KazamiApp({ fc, obs, charts }: { fc: Forecast; obs: Obse
         {tab === "why" && <WeatherWhy day={makeDay(fc, current.key)} dayText={current.label} charts={charts} />}
         {tab === "field" && <FieldGuide day={makeDay(fc, current.key)} dayText={current.label} />}
         {tab === "analog" && <AnalogView />}
-        {tab === "obs" && <ObsView />}
+        {tab === "obs" && <ObsView verification={verification} />}
         {tab === "tactics" && <TacticsView />}
       </main>
       <footer className="wrap">

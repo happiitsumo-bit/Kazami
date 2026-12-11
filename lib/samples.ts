@@ -59,19 +59,6 @@ export const OSCILLATION: [number, number][] = (() => {
   });
 })();
 
-export const MODEL_ERRORS = {
-  dir: [
-    { name: "MSM", value: 11.2, color: "var(--msm)" },
-    { name: "ECMWF", value: 8.6, color: "var(--ecmwf)" },
-    { name: "ICON", value: 9.9, color: "var(--icon)" },
-  ],
-  spd: [
-    { name: "MSM", value: 1.1, color: "var(--msm)" },
-    { name: "ECMWF", value: 1.4, color: "var(--ecmwf)" },
-    { name: "ICON", value: 1.3, color: "var(--icon)" },
-  ],
-};
-
 /** 上りレグの航跡 [x1, y1, x2, y2, リフトで走れたか] */
 export const TRACK_LEGS: [number, number, number, number, boolean][] = [
   [200, 300, 140, 250, true],

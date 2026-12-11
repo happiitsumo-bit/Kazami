@@ -47,7 +47,7 @@ export type Observation = { time: string; dir: number | null; speed: number };
 
 const PAGE = 1000; // Supabase は1回に最大1000行までなので、ページに分けて読む
 
-async function rest<T>(path: string): Promise<T[]> {
+export async function rest<T>(path: string): Promise<T[]> {
   if (!URL_ || !KEY) throw new Error("SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY が設定されていません");
   const out: T[] = [];
   for (let from = 0; ; from += PAGE) {
@@ -62,7 +62,7 @@ async function rest<T>(path: string): Promise<T[]> {
   }
 }
 
-const jstDate = (ms: number) => new Date(ms + JST).toISOString().slice(0, 10);
+export const jstDate = (ms: number) => new Date(ms + JST).toISOString().slice(0, 10);
 const jstHour = (ms: number) => new Date(ms + JST).getUTCHours();
 const fmtJst = (ms: number) => {
   const d = new Date(ms + JST);
