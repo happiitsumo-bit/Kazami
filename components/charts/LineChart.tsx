@@ -48,7 +48,7 @@ export default function LineChart(p: Props) {
         </g>
       ))}
       {p.xTicks.map((t) => (
-        <text key={`x${t}`} x={x(t)} y={H - 6} textAnchor="middle">
+        <text key={`x${t}`} x={x(t)} y={H - 6} textAnchor={x(t) > width - 28 ? "end" : "middle"}>
           {p.xFormat ? p.xFormat(t) : t}
         </text>
       ))}

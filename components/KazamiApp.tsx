@@ -3,16 +3,19 @@
 // アプリ全体：選んでいる日付とタブを持ち、各タブを切り替える
 import { useEffect, useState } from "react";
 import type { Forecast, Observation } from "@/lib/forecast";
-import { dayLabel } from "@/lib/wind";
+import type { Chart } from "@/lib/weathermap";
+import { dayLabel, makeDay } from "@/lib/wind";
 import Header, { type TabKey } from "./Header";
 import ForecastView from "./forecast/ForecastView";
+import WeatherWhy from "./forecast/WeatherWhy";
+import FieldGuide from "./forecast/FieldGuide";
 import AnalogView from "./samples/AnalogView";
 import ObsView from "./samples/ObsView";
 import TacticsView from "./samples/TacticsView";
 
 const TAB_KEY = "kazami-tab";
 
-export default function KazamiApp({ fc, obs }: { fc: Forecast; obs: Observation | null }) {
+export default function KazamiApp({ fc, obs, charts }: { fc: Forecast; obs: Observation | null; charts: Chart[] }) {
   const keys = Object.keys(fc.days).sort();
   const [dayKey, setDayKey] = useState(() => keys.find((k) => k > fc.today) ?? keys[0]); // 最初は明日
   const [tab, setTab] = useState<TabKey>("today");
@@ -41,6 +44,8 @@ export default function KazamiApp({ fc, obs }: { fc: Forecast; obs: Observation 
       <Header days={days} dayKey={current.key} onDay={setDayKey} fetched={fc.fetched} obs={obs} tab={tab} onTab={changeTab} />
       <main className="wrap">
         {tab === "today" && <ForecastView fc={fc} dayKey={current.key} dayText={current.label} shortDate={current.date} />}
+        {tab === "why" && <WeatherWhy day={makeDay(fc, current.key)} dayText={current.label} charts={charts} />}
+        {tab === "field" && <FieldGuide day={makeDay(fc, current.key)} dayText={current.label} />}
         {tab === "analog" && <AnalogView />}
         {tab === "obs" && <ObsView />}
         {tab === "tactics" && <TacticsView />}
